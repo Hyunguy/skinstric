@@ -64,12 +64,27 @@ export default function Experience() {
     stream = useRef<MediaStream | null>(null),
     input = useRef<HTMLInputElement>(null);
   function stopCamera() {
+    // Release the webcam as soon as we leave the capture screen.
     stream.current?.getTracks().forEach((track) => track.stop());
     stream.current = null;
     setCameraReady(false);
   }
   function go(next: Step) {
     if (next !== "camera") stopCamera();
+    // Going home starts a fresh test; back buttons keep the current progress.
+    if (next === "home") {
+      setName("");
+      setLocation("");
+      setImage("");
+      setScores(null);
+      setSelected({});
+      setCategory("race");
+      setConfirmed(false);
+      setModal(null);
+      try {
+        sessionStorage.removeItem("skinstric");
+      } catch {}
+    }
     setError("");
     setStep(next);
     history.replaceState(null, "", next === "home" ? "/" : `/?step=${next}`);
@@ -93,7 +108,9 @@ export default function Experience() {
     return () => stream.current?.getTracks().forEach((t) => t.stop());
   }, []);
   useEffect(() => {
+    // Wait for saved data before writing, otherwise refresh can erase the results.
     if (!restored) return;
+    if (!name && !location && !scores) return;
     try {
       sessionStorage.setItem(
         "skinstric",
